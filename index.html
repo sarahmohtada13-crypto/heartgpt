@@ -368,11 +368,11 @@ function aiMsg(){return window.claude&&window.claude.use?"The AI couldn't connec
 /* ===== AI SERVER for your own hosted copy =====
    Paste your Cloudflare Worker address between the quotes, e.g. "https://heartgpt-ai.yourname.workers.dev".
    Or open the app once as  yoursite/?api=WORKER-ADDRESS  and it is remembered on that phone. */
-const HEART_API="";
+const HEART_API="https://heartgpt-ai.sarahmohtada13.workers.dev";
 (function(){let api=HEART_API;try{const q=new URLSearchParams(location.search).get("api");if(q&&/^https:\/\//.test(q)){localStorage.setItem("heart_api",q);api=q}else api=api||localStorage.getItem("heart_api")||""}catch(e){}
  if((window.claude&&window.claude.use)||!api)return;
  const parse=t=>{t=String(t||"").replace(/```(?:json)?/g,"");const i=Math.min(...["{","["].map(c=>{const k=t.indexOf(c);return k<0?1e9:k})),j=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(i>=1e9||j<i)throw new Error("No JSON in reply");return JSON.parse(t.slice(i,j+1))};
- const call=async(prompt,o)=>{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:typeof prompt==="string"?prompt:JSON.stringify(prompt),webSearch:!!(o&&o.webSearch)})});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||"AI server error");return d.text};
+ const call=async(prompt,o)=>{let r;try{r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:typeof prompt==="string"?prompt:JSON.stringify(prompt),webSearch:!!(o&&o.webSearch)})})}catch(x){throw new Error("Can't reach the AI server ("+api+"). Check the address and that the worker is deployed.")}let d;try{d=await r.json()}catch(x){throw new Error("The AI server replied but not with HeartGPT data. Is the worker code deployed? (status "+r.status+")")}if(!r.ok||d.error)throw new Error(d.error||"AI server error");return d.text};
  const s=async(p,o)=>({text:await call(p,o),truncated:false});s.json=async(p,o)=>parse(await call(p,o));s.limits=async()=>({webSearch:true,images:false});smp=s})();async function ai(p){let o={};try{if((await smp.limits()).webSearch)o.webSearch=true}catch(e){}return smp.json(p,o)}
 function snacks(){$("snL").innerHTML=S.snacks.map((s,i)=>'<span class="tag">'+esc(s.name)+' · '+s.kcal+' kcal <i data-i="'+i+'">×</i></span>').join("");
  $("snL").querySelectorAll("i").forEach(x=>x.onclick=()=>{S.snacks.splice(+x.dataset.i,1);snacks();kc()})}
@@ -380,7 +380,7 @@ $("snB").onclick=async()=>{const q=$("sn").value.trim();if(!q)return;$("snM").te
  $("snB").disabled=true;$("snM").textContent="Estimating calories…";
  try{const r=await ai("Search the web for typical nutrition info, then estimate total calories (kcal) for this snack as eaten by an 18-year-old student: \""+q+"\". Reply ONLY JSON: {\"name\":\"short name\",\"kcal\":number}");
   S.snacks.push({name:String(r.name||q).slice(0,40),kcal:Math.round(+r.kcal||0)});$("sn").value="";$("snM").textContent="Approximate value added.";snacks();kc()}
- catch(e){$("snM").textContent="Couldn't estimate. Try again."}$("snB").disabled=false};
+ catch(e){const m=String((e&&(e.message||e.code))||"");$("snM").textContent="Couldn't estimate. Try again."+(m&&m!=="[object Object]"?" (Reason: "+m+")":"")}$("snB").disabled=false};
 // water
 const GLS=i=>`<svg viewBox="0 0 60 72" aria-hidden="true"><defs><clipPath id="gc${i}"><path d="M14 14h32l-3.600 44a5 5 0 0 1-5 4.600H22.600a5 5 0 0 1-5-4.600z"/></clipPath><linearGradient id="wg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd4f5"/><stop offset="1" stop-color="#4fa3df"/></linearGradient></defs>
 <path d="M10 9h40l-4.300 50.500a8 8 0 0 1-8 7.300H22.300a8 8 0 0 1-8-7.300z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
