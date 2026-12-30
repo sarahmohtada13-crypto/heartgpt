@@ -130,6 +130,7 @@ nav button.on{box-shadow:0 0 0 1px rgba(201,154,60,.6),0 0 14px rgba(240,200,110
 <section id="s0" class="on">
  <div class="card"><h2>About you</h2><p id="hi">Your daily health check.</p><div class="acct" id="acct"></div>
   <label>Nickname</label><input type="text" id="nm" maxlength="20">
+  <label>Age</label><input type="number" id="ag" min="10" max="100" inputmode="numeric" placeholder="e.g. 18">
   <label>Gender</label><select id="gd"><option value="">Select…</option><option value="M">Male</option><option value="F">Female</option></select>
   <div class="row"><div><label>Height (cm)</label><input type="number" id="ht" inputmode="decimal"></div><div><label>Weight (kg)</label><input type="number" id="wt" inputmode="decimal"></div></div>
   <p class="note" id="bmiT"></p></div>
@@ -313,7 +314,7 @@ const EXP=[["F",20.4,.0149,.0180,.0205],["F",19.5,.0178,.0160,.0197],["F",20.1,.
 const ANG=[23.3,31.67,35.36];
 function fit(){const b=bmi()||20.4;let W=0,E=[0,0,0];EXP.forEach(p=>{const w=1/(Math.abs(p[1]-b)+.5)*(p[0]===S.g?1:.5);W+=w;for(let k=0;k<3;k++)E[k]+=w*p[2+k]});E=E.map(x=>x/W);const mx=(ANG[0]+ANG[1]+ANG[2])/3,my=(E[0]+E[1]+E[2])/3;let sxy=0,sxx=0;for(let k=0;k<3;k++){sxy+=(ANG[k]-mx)*(E[k]-my);sxx+=(ANG[k]-mx)**2}const m=sxy/sxx;return{m,c:my-m*mx}}
 /* ============================ */
-const S={name:"",g:"",h:0,w:0,meals:{},snacks:[],water:0,stairs:{},stress:[0,0,0,0,0],bpm:0};
+const S={name:"",age:0,g:"",h:0,w:0,meals:{},snacks:[],water:0,stairs:{},stress:[0,0,0,0,0],bpm:0};
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let dayIdx=new Date().getDate()-1,today=MENU[dayIdx];
 // nav
@@ -322,10 +323,11 @@ tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.
 const BG=[],MSG=["Hi! Tell me about yourself and what you ate today.","Tap a spot on the map to log the stairs you climbed.","Cover the camera and flash with your fingertip. I will count your beats.","How are you feeling? Rate your week and set your sleep.","Track your cycle here. Your dates stay on your device.","Ask me anything about food, exercise, sleep or stress.","Let us find a clinic or gym near you.","Here is your full health picture."];
 function show(i){$("mb").textContent=MSG[i];if(window.placeHeart)placeHeart(i);if(window.narrate&&!document.body.classList.contains("pre"))narrate(i);document.querySelectorAll("section").forEach((s,j)=>s.classList.toggle("on",i===j));[...$("nav").children].forEach((b,j)=>b.classList.toggle("on",i===j));if(i===7)overview();if(i===1){renderSt();setTimeout(()=>window.mapFirst&&mapFirst(),50)}if(i===3)sleepInit();if(i===4)cycleRender();if(i!==2)stopPulse();window.scrollTo(0,0)}
 // profile
-function prof(){S.name=$("nm").value.trim();S.g=$("gd").value;S.h=+$("ht").value;S.w=+$("wt").value;
+function prof(){S.name=$("nm").value.trim();S.age=Math.round(+$("ag").value)||0;S.g=$("gd").value;S.h=+$("ht").value;S.w=+$("wt").value;
  $("hi").innerHTML=S.name?"Hi "+esc(S.name)+"!<small>Let's check in.</small>":"Your daily health check.";
  const b=bmi();$("bmiT").textContent=b?"BMI "+b.toFixed(1)+" · "+bmiCat(b):"";}
-["nm","gd","ht","wt"].forEach(id=>$(id).oninput=prof);
+["nm","ag","gd","ht","wt"].forEach(id=>$(id).oninput=prof);
+const AGE=()=>S.age>=10&&S.age<=100?S.age:18;
 const bmi=()=>S.h>0&&S.w>0?S.w/Math.pow(S.h/100,2):0;
 const bmiCat=b=>b<18.5?"Underweight":b<23?"Healthy":b<27.5?"Overweight":"Obese";
 // meals
@@ -476,9 +478,9 @@ const cl=x=>Math.max(0,Math.min(100,x));
 function scores(){const R=[],b=bmi(),f=v=>Math.round(v*10)/10;
  // 1 Calorie balance 20% (Mifflin-St Jeor x PAL 1.55)
  const k=mealK()+snackK();
- if(S.g&&S.w&&S.h&&k>0){const bmr=10*S.w+6.25*S.h-5*18+(S.g==="M"?5:-161),bu=burn(),tdee=bmr*1.55+bu,d=Math.abs(k-tdee)/tdee,s=d<=.1?100:cl(100-(d-.1)/.4*100);
+ if(S.g&&S.w&&S.h&&k>0){const bmr=10*S.w+6.25*S.h-5*AGE()+(S.g==="M"?5:-161),bu=burn(),tdee=bmr*1.55+bu,d=Math.abs(k-tdee)/tdee,s=d<=.1?100:cl(100-(d-.1)/.4*100);
   R.push(["Calorie balance",20,s,k+" kcal eaten vs about "+Math.round(tdee)+" kcal needed",
-  "BMR (Mifflin-St Jeor) = 10\u00d7"+S.w+" + 6.25\u00d7"+S.h+" \u2212 5\u00d718 "+(S.g==="M"?"+ 5":"\u2212 161")+" = "+Math.round(bmr)+" kcal. Daily need = BMR \u00d7 1.55 (student activity level) + "+bu.toFixed(3)+" kcal from stairs = "+Math.round(tdee)+" kcal. Difference = "+Math.round(d*100)+"%. Within 10% scores 100, falling to 0 at 50% off."])}
+  "BMR (Mifflin-St Jeor) = 10\u00d7"+S.w+" + 6.25\u00d7"+S.h+" \u2212 5\u00d7"+AGE()+" "+(S.g==="M"?"+ 5":"\u2212 161")+" = "+Math.round(bmr)+" kcal. Daily need = BMR \u00d7 1.55 (student activity level) + "+bu.toFixed(3)+" kcal from stairs = "+Math.round(tdee)+" kcal. Difference = "+Math.round(d*100)+"%. Within 10% scores 100, falling to 0 at 50% off."])}
  // 2 BMI 20% (WHO Asian cut-offs)
  if(b){const s=b<18.5?cl(100-(18.5-b)/3.5*100):b<23?100:b<27.5?100-(b-23)/4.5*50:cl(50-(b-27.5)/7.5*50);
   R.push(["BMI",20,s,f(b)+" \u00b7 "+bmiCat(b),"BMI = "+S.w+" \u00f7 ("+(S.h/100).toFixed(2)+")\u00b2 = "+f(b)+". Asian cut-offs: 18.5\u201322.9 healthy (100), 23\u201327.4 overweight (100 \u2192 50), 27.5+ obese (50 \u2192 0 at 35), under 18.5 underweight (100 \u2192 0 at 15)."])}
@@ -489,7 +491,7 @@ function scores(){const R=[],b=bmi(),f=v=>Math.round(v*10)/10;
  // 4 Pulse 10%
  if(S.bpm){const p=S.bpm;let s,w;
   const cc=C.on?cyc():null,adj=S.mode!=="active"&&cc&&cc.ph==="Luteal"?3:0;
-  if(S.mode==="active"){const mx=202,pc=p/mx*100;s=pc<64?cl(pc/64*100):pc<=93?100:70;w="Max heart rate = 220 \u2212 18 = 202 bpm. "+p+" bpm = "+Math.round(pc)+"% of max. Moderate-to-vigorous zone is 64\u201393% (129\u2013188 bpm) and scores 100. Below 64% the activity was light; above 93% is past the recommended zone (70)."}
+  if(S.mode==="active"){const mx=220-AGE(),pc=p/mx*100;s=pc<64?cl(pc/64*100):pc<=93?100:70;w="Max heart rate = 220 \u2212 "+AGE()+" = "+mx+" bpm. "+p+" bpm = "+Math.round(pc)+"% of max. Moderate-to-vigorous zone is 64\u201393% ("+Math.round(mx*.64)+"\u2013"+Math.round(mx*.93)+" bpm) and scores 100. Below 64% the activity was light; above 93% is past the recommended zone (70)."}
   else{const q=p-adj;s=q<50?70:q<60?90:q<=80?100:q<=100?100-(q-80)*2:cl(60-(q-100)*3);w=(adj?"You are in the luteal phase, when resting pulse is naturally about 2–4 bpm higher, so 3 bpm is taken off: "+p+" → "+q+" bpm. ":"")+"Normal resting range is 60\u2013100 bpm. Lower in that range usually means a fitter heart: 60\u201380 scores 100, 80\u2192100 bpm falls to 60, above 100 falls further. Under 60 scores 90 (fine if you're fit; see a doctor if you also feel dizzy or faint)."}
   R.push(["Pulse",10,s,p+" bpm ("+(S.mode==="active"?"after activity":"at rest")+")",w])}
  // 5 Stair activity 20% (your experiment rule)
@@ -522,9 +524,9 @@ const wave=p=>.12*g(p,.16,.03)-.1*g(p,.27,.012)+1*g(p,.3,.012)-.22*g(p,.33,.014)
 // AI recs
 $("rB").onclick=async()=>{if(!(await aiReady())){const p=document.createElement("p");p.className="warn";p.textContent=aiMsg();$("recs").innerHTML="";$("recs").append(p);return}
  const R=scores();$("rB").disabled=true;$("recs").innerHTML='<p class="note">Writing your tips…</p>';
- const data={nickname:S.name||"student",age:18,gender:S.g==="M"?"male":S.g==="F"?"female":"unknown",height_cm:S.h,weight_kg:S.w,bmi:bmi()?+bmi().toFixed(1):null,
+ const data={nickname:S.name||"student",age:AGE(),gender:S.g==="M"?"male":S.g==="F"?"female":"unknown",height_cm:S.h,weight_kg:S.w,bmi:bmi()?+bmi().toFixed(1):null,
   meals:mealSummary(),snacks:S.snacks,water_glasses_of_250ml:S.water,
-  stairs:STAIRS.filter(s=>S.stairs[s.id]).map(s=>({stairs:s.n,area:(LOC.find(x=>x[0]===s.loc)||[,""])[1],intensity:["","mild","moderate","vigorous"][s.l],climbs:S.stairs[s.id]})),campus_staircases_by_intensity:(()=>{const o={mild:[],moderate:[],vigorous:[]};STAIRS.forEach(s=>o[["","mild","moderate","vigorous"][s.l]].push(s.n+" ("+(LOC.find(x=>x[0]===s.loc)||[,""])[1]+")"));return o})(),stair_points_goal30:pts(),stair_kcal_burned:+burn().toFixed(4),pulse_bpm:S.bpm||null,pulse_measured:S.mode==="active"?"after vigorous activity":"at rest",stress_answers_1to5_5calm:S.stress,sleep_hours_last_night:S.sleep?+(S.sleep/60).toFixed(1):null,score_breakdown:R.map(r=>[r[0],Math.round(r[2])]),cardiovascular:(()=>{const mx=220-18,p=S.bpm||null,act=S.mode==="active";return{max_heart_rate:mx,moderate_zone_bpm:[Math.round(mx*.64),Math.round(mx*.76)],vigorous_zone_bpm:[Math.round(mx*.77),Math.round(mx*.93)],resting_pulse_bpm:act?null:p,resting_pulse_status:act||!p?null:p<60?"below 60 (low; fine if very fit)":p<=80?"60-80 (healthy)":p<=100?"81-100 (normal but higher)":"above 100 (high at rest)",pulse_after_activity_bpm:act?p:null,activity_zone_reached:act&&p?(p<mx*.64?"below moderate zone":p<=mx*.76?"moderate zone":p<=mx*.93?"vigorous zone":"above vigorous zone"):null,total_stair_climbs_today:Object.values(S.stairs).reduce((x,y)=>x+(y||0),0),guideline:"WHO adults 18+: 150-300 min moderate or 75-150 min vigorous aerobic activity per week"}})()};
+  stairs:STAIRS.filter(s=>S.stairs[s.id]).map(s=>({stairs:s.n,area:(LOC.find(x=>x[0]===s.loc)||[,""])[1],intensity:["","mild","moderate","vigorous"][s.l],climbs:S.stairs[s.id]})),campus_staircases_by_intensity:(()=>{const o={mild:[],moderate:[],vigorous:[]};STAIRS.forEach(s=>o[["","mild","moderate","vigorous"][s.l]].push(s.n+" ("+(LOC.find(x=>x[0]===s.loc)||[,""])[1]+")"));return o})(),stair_points_goal30:pts(),stair_kcal_burned:+burn().toFixed(4),pulse_bpm:S.bpm||null,pulse_measured:S.mode==="active"?"after vigorous activity":"at rest",stress_answers_1to5_5calm:S.stress,sleep_hours_last_night:S.sleep?+(S.sleep/60).toFixed(1):null,score_breakdown:R.map(r=>[r[0],Math.round(r[2])]),cardiovascular:(()=>{const mx=220-AGE(),p=S.bpm||null,act=S.mode==="active";return{max_heart_rate:mx,moderate_zone_bpm:[Math.round(mx*.64),Math.round(mx*.76)],vigorous_zone_bpm:[Math.round(mx*.77),Math.round(mx*.93)],resting_pulse_bpm:act?null:p,resting_pulse_status:act||!p?null:p<60?"below 60 (low; fine if very fit)":p<=80?"60-80 (healthy)":p<=100?"81-100 (normal but higher)":"above 100 (high at rest)",pulse_after_activity_bpm:act?p:null,activity_zone_reached:act&&p?(p<mx*.64?"below moderate zone":p<=mx*.76?"moderate zone":p<=mx*.93?"vigorous zone":"above vigorous zone"):null,total_stair_climbs_today:Object.values(S.stairs).reduce((x,y)=>x+(y||0),0),guideline:"WHO adults 18+: 150-300 min moderate or 75-150 min vigorous aerobic activity per week"}})()};
  try{const r=await smp.json("You are a health coach and biology teacher for an 18-year-old Malaysian college student. Use ONLY this data and mention their real numbers, meals and staircases. Keep every sentence under 30 words. Reply ONLY JSON in exactly this shape: {\"eating\":{\"finding\":\"1 sentence on what their meals, snacks and calorie balance show\",\"actions\":[\"2 or 3 short action steps\"]},\"stress\":{\"finding\":\"1 sentence on their stress answers and sleep\",\"actions\":[\"2 or 3 short action steps\"]},\"bmi\":{\"finding\":\"1 sentence on their BMI using the Asian cut-offs\",\"actions\":[\"2 or 3 short action steps\"]},\"cardio\":{\"finding\":\"1 or 2 sentences interpreting their pulse scientifically: resting heart rate versus the normal sinus range of 60-100 bpm, bradycardia below 60, tachycardia above 100, and vagal (parasympathetic) tone\",\"science\":\"2 or 3 sentences explaining the physiology behind their result and stair training, using biology terms such as cardiac output (heart rate x stroke volume), myocardium, left ventricle, aerobic respiration, VO2 max, mitochondria, capillarisation and the sympathetic nervous system; give each term a short meaning in brackets\",\"target\":\"1 sentence naming the heart-rate zone in bpm from the cardiovascular data to reach while climbing, and why that zone trains the aerobic system\",\"actions\":[\"3 practical steps forming a weekly plan toward the WHO 150 minutes, e.g. which named staircase to climb, how many times up and down or for how many minutes, on which days, and checking the pulse right after to see if it reached the zone\"]}}. Never mention stair angles or degrees: students do not know them. Always name a staircase exactly as written in the data together with its area in brackets, so they can find it on the campus map. Prefer staircases they already climbed today; otherwise pick from campus_staircases_by_intensity (moderate stairs for the moderate zone, vigorous stairs for the vigorous zone). If the pulse is missing, say so in finding and ask them to measure it. If resting pulse is above 100, include visiting the college clinic in actions. Data: "+JSON.stringify(data));
   renderRecs(r,data)}
  catch(e){$("recs").innerHTML='<p class="warn">Couldn\'t generate tips. Try again.</p>'}$("rB").disabled=false};
@@ -568,7 +570,7 @@ function cycleRender(){setTimeout(calRender,0);const on=C.on;$("cY").style.opaci
 $("cY").onclick=()=>{C.on=true;csave();cycleRender()};$("cN").onclick=()=>{C.on=false;csave();cycleRender()};
 $("cClr").onclick=e=>{e.preventDefault();C={on:null,starts:[],days:[],plen:5,clen:28};csave();$("cTip").style.display="none";cycleRender()};
 // shared data for AI
-function ctxD(){const c=cyc();return{nickname:S.name||"student",age:18,gender:S.g==="M"?"male":S.g==="F"?"female":"unknown",height_cm:S.h||null,weight_kg:S.w||null,bmi:bmi()?+bmi().toFixed(1):null,score_breakdown:scores().map(r=>[r[0],Math.round(r[2]),r[3]]),meals:mealSummary(),snacks:S.snacks,water_glasses_of_250ml:S.water,stair_points_goal30:pts(),sleep_hours:S.sleep?+(S.sleep/60).toFixed(1):null,pulse_bpm:S.bpm||null,stress_answers_1to5_5calm:S.stress,cycle:c?{phase:LAB[c.ph],cycle_day:c.day,next_period:fmt(c.next)}:null}}
+function ctxD(){const c=cyc();return{nickname:S.name||"student",age:AGE(),gender:S.g==="M"?"male":S.g==="F"?"female":"unknown",height_cm:S.h||null,weight_kg:S.w||null,bmi:bmi()?+bmi().toFixed(1):null,score_breakdown:scores().map(r=>[r[0],Math.round(r[2]),r[3]]),meals:mealSummary(),snacks:S.snacks,water_glasses_of_250ml:S.water,stair_points_goal30:pts(),sleep_hours:S.sleep?+(S.sleep/60).toFixed(1):null,pulse_bpm:S.bpm||null,stress_answers_1to5_5calm:S.stress,cycle:c?{phase:LAB[c.ph],cycle_day:c.day,next_period:fmt(c.next)}:null}}
 $("cAI").onclick=async()=>{const el=$("cTip"),c=cyc();el.style.display="block";if(!c){el.textContent="Log a period first.";return}if(!(await aiReady())){el.textContent=aiMsg();return}
  el.textContent="Writing your tips\u2026";$("cAI").disabled=true;
  try{const r=await ai(`You are a health coach for an 18-year-old student. They are in the ${LAB[c.ph]} (cycle day ${c.day} of about ${c.L}). Give short, evidence-based, personalised tips for this phase on energy, exercise intensity (use their stair and pulse data), food and sleep. Max 4 short sentences, no diagnosing. Reply ONLY JSON with key tip. Data: `+JSON.stringify(ctxD()));el.textContent=String(r.tip||"")}
@@ -721,7 +723,7 @@ const SPK=on=>'<svg viewBox="0 0 24 24" fill="none" stroke="#4a3a6b" stroke-widt
 function vbDraw(){const b=$("vB");b.innerHTML=SPK(VO.on);b.setAttribute("aria-label",VO.on?"Voice guide on":"Voice guide off")}
 vbDraw();if(!SY)$("vB").style.display="none";
 $("vB").onclick=()=>{VO.on=!VO.on;try{localStorage.setItem("heart_voice",VO.on?"on":"off")}catch(e){}vbDraw();if(VO.on)say("Voice guide on.");else{if(TT)try{TT.stop()}catch(e){}if(SY)SY.cancel();talk(false)}};
-const NAR=["Welcome to HeartGPT. Start with your nickname, gender, height and weight. Then choose the meals you ate, add any snacks, and tap the glasses of water you drank today.",
+const NAR=["Welcome to HeartGPT. Start with your nickname, age, gender, height and weight. Then choose the meals you ate, add any snacks, and tap the glasses of water you drank today.",
 "Tap a place on the campus map. Then use the plus and minus buttons to count how many times you climbed each staircase.",
 "Choose at rest, or after vigorous activity. Tap start measuring, then gently cover the back camera and flashlight with your fingertip, and keep still for about twenty seconds.",
 "Rate how you feel from one to five for each question. Then swipe to set your bedtime and wake time.",
@@ -801,7 +803,7 @@ function acctDraw(){const el=$("acct");if(!el)return;
  else{el.innerHTML='<span class="sp">Not signed in. Progress is saved on this phone only.</span>'+(FIREBASE_CONFIG||window.__fbMock?'<button class="lnk" id="acIn">Sign in with Google</button>':'');const b=$("acIn");if(b)b.onclick=()=>authShow(true)}}
 async function syncDown(u){try{const[cd,pr]=await Promise.all([FB.loadDays(u.uid),FB.loadProf(u.uid)]);const today=iso(tdn());
   SYN=new Set();Object.keys(cd||{}).forEach(k=>{if(k!==today||!DAYS[k])DAYS[k]=cd[k];synMark(k)});dsave();pushDays();
-  if(pr){if(!$("nm").value&&pr.name)$("nm").value=pr.name;if(!$("gd").value&&pr.g)$("gd").value=pr.g;if(!$("ht").value&&pr.h)$("ht").value=pr.h;if(!$("wt").value&&pr.w)$("wt").value=pr.w;prof()}
+  if(pr){if(!$("nm").value&&pr.name)$("nm").value=pr.name;if(!$("gd").value&&pr.g)$("gd").value=pr.g;if(!$("ht").value&&pr.h)$("ht").value=pr.h;if(!$("wt").value&&pr.w)$("wt").value=pr.w;if(!$("ag").value&&pr.a)$("ag").value=pr.a;prof()}
   if(!$("nm").value&&u.displayName){$("nm").value=u.displayName.split(" ")[0];prof()}
   progDraw()}catch(e){}}
 $("gIn").onclick=async()=>{const m=$("gMsg");$("gIn").disabled=true;m.textContent="Opening Google\u2026";
@@ -813,7 +815,7 @@ function authStart(){acctDraw();let guest=false;try{guest=localStorage.getItem("
  if(!(FIREBASE_CONFIG||window.__fbMock)){if(!guest)authShow(true);$("gIn").style.display="none";$("gMsg").textContent="Google sign-in works on your own HeartGPT website.";return}
  if(!guest)authShow(true);
  fbLoad().then(f=>{if(!f)return;f.onAuth(u=>{FBU=u||null;acctDraw();if(u){authShow(false);try{localStorage.removeItem("heart_guest")}catch(e){}syncDown(u)}})}).catch(()=>{$("gMsg").textContent="Google sign-in couldn't load. You can continue without an account."})}
-function saveProfile(){if(FBU&&FB)FB.saveProf(FBU.uid,{name:S.name,g:S.g,h:S.h||null,w:S.w||null}).catch(()=>{})}
+function saveProfile(){if(FBU&&FB)FB.saveProf(FBU.uid,{name:S.name,a:S.age||null,g:S.g,h:S.h||null,w:S.w||null}).catch(()=>{})}
 // ---- progress graph ----
 const MET=[["score","Health score","/100",[70,100]],["weight","Weight","kg",null],["bmi","BMI","",[18.5,22.9]],["water","Water","glasses",null],["stairs","Stairs","points",[30,null]],["sleep","Sleep","hours",[7,9]],["pulse","Pulse","bpm",[60,100]],["kcal","Calories","kcal",null],["calm","Calm","/5",[4,5]]];
 let pM="score",pR=7;
